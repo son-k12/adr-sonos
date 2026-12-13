@@ -1,0 +1,54 @@
+name: Build SonOs Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "android-sonos/**"
+      - ".github/workflows/build-android-apk.yml"
+
+jobs:
+  build-apk:
+    name: Compile SonOs Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Convert SonOs Logo to Android PNG Launcher Icon
+        working-directory: android-sonos/app/src/main/res/mipmap-xxxhdpi
+        run: |
+          if command -v convert >/dev/null 2>&1; then
+            convert ic_launcher.jpg -resize 192x192 ic_launcher.png
+          else
+            python3 -c "from PIL import Image; Image.open('ic_launcher.jpg').resize((192,192)).save('ic_launcher.png')"
+          fi
+          rm -f ic_launcher.jpg
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build Debug & Release Unsigned APK
+        working-directory: android-sonos
+        run: |
+          gradle assembleDebug assembleRelease --no-daemon
+
+      - name: Upload SonOs APK Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SonOs-Browser-Android-0.0.1-APK
+          path: |
+            android-sonos/app/build/outputs/apk/debug/*.apk
+            android-sonos/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
