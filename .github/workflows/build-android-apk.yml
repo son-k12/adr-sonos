@@ -22,9 +22,12 @@ jobs:
         working-directory: android-sonos/app/src/main/res/mipmap-xxxhdpi
         run: |
           if command -v convert >/dev/null 2>&1; then
-            convert ic_launcher.jpg -resize 192x192 ic_launcher.png
+            convert ic_launcher.jpg -resize 192x192! ic_launcher.png
           else
-            python3 -c "from PIL import Image; Image.open('ic_launcher.jpg').resize((192,192)).save('ic_launcher.png')"
+            if ! python3 -c "import PIL" >/dev/null 2>&1; then
+              sudo apt-get update -y && sudo apt-get install -y python3-pil || python3 -m pip install --break-system-packages pillow
+            fi
+            python3 -c "from PIL import Image; Image.open('ic_launcher.jpg').convert('RGBA').resize((192, 192)).save('ic_launcher.png')"
           fi
           rm -f ic_launcher.jpg
 
